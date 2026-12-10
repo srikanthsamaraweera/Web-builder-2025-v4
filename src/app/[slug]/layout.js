@@ -36,11 +36,15 @@ export async function generateMetadata({ params }) {
       ) &&
       owner?.paid_until &&
       new Date(owner.paid_until).getTime() > Date.now());
+    const publiclyVisible = Boolean(active) && site?.status !== "REJECTED";
     const indexable = site?.status === "APPROVED" && Boolean(active);
 
     return {
-      title: site?.title || "Business page",
-      description: site?.description || "Local business page",
+      title: publiclyVisible && site?.title ? site.title : "Business page",
+      description:
+        publiclyVisible && site?.description
+          ? site.description
+          : "Local business page",
       robots: {
         index: indexable,
         follow: indexable,

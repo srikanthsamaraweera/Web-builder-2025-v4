@@ -3,10 +3,21 @@ import { createSiteAssetUrls } from "@/lib/siteAssetUrls";
 
 export const dynamic = "force-dynamic";
 
-function sanitizeSite(site, includeOwner) {
+function sanitizeSite(site, includePrivateDetails) {
   if (!site) return null;
-  const { owner, ...rest } = site;
-  return includeOwner ? { owner, ...rest } : rest;
+  const { owner, content_json, ...rest } = site;
+  if (includePrivateDetails) {
+    return { owner, content_json, ...rest };
+  }
+  const safeContent =
+    content_json && typeof content_json === "object"
+      ? (() => {
+          const { moderation_comment: _moderationComment, ...publicContent } =
+            content_json;
+          return publicContent;
+        })()
+      : content_json;
+  return { content_json: safeContent, ...rest };
 }
 
 function isPaidUntilActive(value) {
@@ -87,10 +98,13 @@ export async function GET(request, { params }) {
       }
     }
 
-    if (ownerActive) {
+    const isRejected = site.status === "REJECTED";
+    const canViewPrivate = isSiteOwner || isAdminViewer;
+
+    if (ownerActive && !isRejected) {
       const assetUrls = await createSiteAssetUrls(site);
       return Response.json({
-        site: sanitizeSite(site, isSiteOwner),
+        site: sanitizeSite(site, canViewPrivate),
         assetUrls,
         ownerActive,
         ownerProfile: isSiteOwner ? ownerProfile : null,
@@ -98,16 +112,19 @@ export async function GET(request, { params }) {
       });
     }
 
-    if (!token || (!isSiteOwner && !isAdminViewer)) {
+    if (!token || !canViewPrivate) {
       return Response.json(
-        { error: "forbidden", reason: unavailableReason },
+        {
+          error: "forbidden",
+          reason: isRejected ? "site_rejected" : unavailableReason,
+        },
         { status: 403 },
       );
     }
 
     const assetUrls = await createSiteAssetUrls(site);
     return Response.json({
-      site: sanitizeSite(site, isSiteOwner || isAdminViewer),
+      site: sanitizeSite(site, canViewPrivate),
       assetUrls,
       ownerProfile,
       ownerActive,

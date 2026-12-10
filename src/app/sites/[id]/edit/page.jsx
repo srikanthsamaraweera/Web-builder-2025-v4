@@ -6,6 +6,7 @@ import Image from "next/image";
 import dynamic from "next/dynamic";
 import { supabase } from "@/lib/supabaseClient";
 import LoadingOverlay from "@/components/LoadingOverlay";
+import Modal from "@/components/Modal";
 import { processImage } from "@/lib/image";
 import {
   createDefaultSiteSections,
@@ -77,6 +78,7 @@ export default function EditSitePage() {
   const [previewVersion, setPreviewVersion] = useState(0);
 
   const [site, setSite] = useState(null);
+  const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
   const [assetUrls, setAssetUrls] = useState({});
   const [profile, setProfile] = useState(null);
   const [title, setTitle] = useState("");
@@ -822,12 +824,17 @@ export default function EditSitePage() {
           setStatus(nextStatus);
         }
       } else {
+        const ownerPayload = nextStatus
+          ? nextPayload
+          : withOwnerDraftStatus(nextPayload);
         const { error: updErr } = await supabase
           .from("sites")
-          .update(nextPayload)
+          .update(ownerPayload)
           .eq("id", site.id);
         if (updErr) throw updErr;
-        if (nextStatus) setStatus(nextStatus);
+        if (ownerPayload.status && ownerPayload.status !== status) {
+          setStatus(ownerPayload.status);
+        }
       }
       setPreviewVersion((version) => version + 1);
       router.refresh();
@@ -1097,6 +1104,13 @@ export default function EditSitePage() {
     "Appearance & publish",
   ];
 
+  const moderationComment =
+    typeof site?.content_json?.moderation_comment === "string"
+      ? site.content_json.moderation_comment.trim()
+      : "";
+  const showRejectionNotice =
+    status === "REJECTED" || (status === "DRAFT" && Boolean(moderationComment));
+
   return (
     <div className="max-w-5xl mx-auto pb-28">
       {reviewing ? (
@@ -1123,6 +1137,25 @@ export default function EditSitePage() {
         <p className="mb-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded p-2">
           {error}
         </p>
+      )}
+      {showRejectionNotice && (
+        <div className="mb-4 rounded-lg border border-red-300 bg-red-50 p-3.5 text-sm text-red-950">
+          <p className="leading-6">
+            <strong className="font-semibold">Website not approved:</strong>{" "}
+            {status === "REJECTED"
+              ? "This website is currently hidden from the public. "
+              : ""}
+            Please review the rejection reason, fix the issues, save your
+            changes, and resubmit for approval.{" "}
+            <button
+              type="button"
+              onClick={() => setRejectionModalOpen(true)}
+              className="font-semibold text-red-800 underline underline-offset-2 hover:text-red-950"
+            >
+              View rejection reason
+            </button>
+          </p>
+        </div>
       )}
       {!isAdmin && isExpired && (
         <div className="mb-4 rounded border border-blue-200 bg-blue-50 p-3 text-blue-900">
@@ -2045,6 +2078,36 @@ export default function EditSitePage() {
           </div>
         </div>
       )}
+      <Modal
+        open={rejectionModalOpen}
+        onClose={() => setRejectionModalOpen(false)}
+        title="Website not approved — rejection reason"
+      >
+        <div className="space-y-4 text-sm text-gray-800">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3.5 text-red-950">
+            <p className="text-xs font-semibold uppercase tracking-wide text-red-700">
+              Reviewer note
+            </p>
+            <p className="mt-1.5 whitespace-pre-wrap leading-6">
+              {moderationComment ||
+                "No specific note was provided by the reviewer. Please review your content, images, and contact details to make sure they follow our guidelines."}
+            </p>
+          </div>
+          <p className="leading-6 text-gray-700">
+            Fix the issues noted above, save your changes, then open Review and
+            resubmit your website for approval.
+          </p>
+          <div className="flex justify-end">
+            <button
+              type="button"
+              onClick={() => setRejectionModalOpen(false)}
+              className="rounded-lg bg-[#BF283B] px-4 py-2 font-semibold text-white hover:bg-[#a32131]"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

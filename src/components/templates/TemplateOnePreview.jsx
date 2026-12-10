@@ -5,6 +5,7 @@ import { normalizeSiteSections } from "@/config/siteSections";
 import { BUSINESS_DAYS, normalizeOpeningHours, normalizeList } from "@/config/businessPageDefaults";
 import SiteInquiryForm from "@/components/SiteInquiryForm";
 import LoadingOverlay from "@/components/LoadingOverlay";
+import Modal from "@/components/Modal";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabaseClient";
 import { deriveSiteTheme } from "@/lib/siteTheme";
@@ -99,6 +100,7 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
   const [directoryError, setDirectoryError] = useState("");
   const [linkCopied, setLinkCopied] = useState(false);
   const [ownerNoticeDismissed, setOwnerNoticeDismissed] = useState(false);
+  const [rejectionModalOpen, setRejectionModalOpen] = useState(false);
   const [currentSlide, setCurrentSlide] = useState(0);
   const [heroPaused, setHeroPaused] = useState(false);
   const [reduceMotion, setReduceMotion] = useState(false);
@@ -193,7 +195,11 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
 
       if (res.status === 403) {
         const payload = await res.json().catch(() => null);
-        if (payload?.reason === "publishing_not_started") {
+        if (payload?.reason === "site_rejected") {
+          setError(
+            "This website is currently unavailable to the public.",
+          );
+        } else if (payload?.reason === "publishing_not_started") {
           setError(
             "This website has not been published yet. Its owner must start the free trial or activate a subscription before this public link can be viewed.",
           );
@@ -746,6 +752,11 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
               };
 
   const privateOwnerPreview = isOwnerExpired && Boolean(ownerProfile);
+  const isRejectedSite = site?.status === "REJECTED";
+  const moderationComment =
+    typeof site?.content_json?.moderation_comment === "string"
+      ? site.content_json.moderation_comment.trim()
+      : "";
   const trialAlreadyUsed = Boolean(ownerProfile?.trial_used_at);
 
   const startPublishing = async () => {
@@ -813,8 +824,18 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
         );
       }
       setSite((current) =>
-        current ? { ...current, status: payload?.status || "SUBMITTED" } : current,
+        current
+          ? {
+              ...current,
+              status: payload?.status || "SUBMITTED",
+              content_json:
+                current.content_json && typeof current.content_json === "object"
+                  ? { ...current.content_json, moderation_comment: null }
+                  : current.content_json,
+            }
+          : current,
       );
+      setRejectionModalOpen(false);
     } catch (requestError) {
       setDirectoryError(
         requestError.message || "Unable to request a directory listing.",
@@ -845,11 +866,54 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
       data-theme={generatedTheme.mode}
       style={{ backgroundColor: generatedTheme.page, color: generatedTheme.text }}
     >
+      {isSiteOwner && isRejectedSite ? (
+        <div className="border-b border-red-300 bg-red-50 px-4 py-3 text-red-950">
+          <div className="mx-auto grid max-w-6xl gap-x-5 gap-y-2.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
+            <div className="min-w-0">
+              <p className="text-sm font-medium leading-6">
+                <span className="font-semibold">Not approved — hidden from the public.</span>{" "}
+                Please review the rejection reason, fix the issues on your website, and resubmit it for approval.{" "}
+                <button
+                  type="button"
+                  onClick={() => setRejectionModalOpen(true)}
+                  className="inline font-semibold text-red-800 underline underline-offset-2 hover:text-red-950"
+                >
+                  View rejection reason
+                </button>
+              </p>
+              {directoryError ? (
+                <p className="mt-1 text-xs font-medium text-red-700" role="alert">
+                  {directoryError}
+                </p>
+              ) : null}
+            </div>
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
+              <a
+                href={`/sites/${encodeURIComponent(site.id)}/edit`}
+                target="_top"
+                className="inline-flex min-h-10 w-full items-center justify-center rounded-lg border border-red-400 bg-white px-4 py-2 text-center text-sm font-semibold text-red-950 hover:bg-red-100 sm:w-auto"
+              >
+                Edit &amp; fix website
+              </a>
+              {ownerActive ? (
+                <button
+                  type="button"
+                  onClick={requestDirectoryListing}
+                  disabled={directorySubmitting}
+                  className="inline-flex min-h-10 w-full items-center justify-center rounded-lg bg-[#BF283B] px-4 py-2 text-center text-sm font-semibold text-white shadow-sm hover:bg-[#a32131] disabled:cursor-not-allowed disabled:opacity-60 sm:w-auto"
+                >
+                  {directorySubmitting ? "Resubmitting…" : "Resubmit for approval"}
+                </button>
+              ) : null}
+            </div>
+          </div>
+        </div>
+      ) : null}
       {privateOwnerPreview ? (
         <div className="border-b border-amber-300 bg-amber-50 px-4 py-3 text-amber-950">
-          <div className="mx-auto grid max-w-6xl gap-4 xl:grid-cols-[minmax(0,1fr)_auto] xl:items-center">
+          <div className="mx-auto grid max-w-6xl gap-x-5 gap-y-2.5 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div className="min-w-0">
-              <p className="text-sm font-medium">
+              <p className="text-sm font-medium leading-6">
                 Free private preview — keep creating and testing your website at
                 no cost. Only you can see it while signed in; activate publishing
                 when you are ready to share it publicly.
@@ -860,7 +924,7 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
                 </p>
               ) : null}
             </div>
-            <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center xl:justify-end">
+            <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center lg:justify-end">
               <a
                 href={`/sites/${encodeURIComponent(site.id)}/edit?step=5`}
                 target="_top"
@@ -880,18 +944,18 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
                     ? "Subscribe & publish"
                     : "Start free trial & publish"}
               </button>
-              <p className="w-full text-xs leading-5 text-amber-900 sm:text-right">
-                Continuing starts recurring billing under our{" "}
-                <a href="/subscription-policy" target="_top" className="font-semibold underline">Subscription Policy</a>. Review our{" "}
-                <a href="/cancellation-policy" target="_top" className="underline">Cancellation</a> and{" "}
-                <a href="/refund-policy" target="_top" className="underline">Refund</a> policies. By publishing, you confirm that your content is lawful and that you own it or have permission to use it under our{" "}
-                <a href="/terms-of-service#user-content" target="_top" className="font-semibold underline">Terms</a>.
-              </p>
             </div>
+            <p className="text-xs leading-5 text-amber-900 lg:col-span-2 lg:text-right">
+              Continuing starts recurring billing under our{" "}
+              <a href="/subscription-policy" target="_top" className="font-semibold underline">Subscription Policy</a>. Review our{" "}
+              <a href="/cancellation-policy" target="_top" className="underline">Cancellation</a> and{" "}
+              <a href="/refund-policy" target="_top" className="underline">Refund</a> policies. By publishing, you confirm that your content is lawful and that you own it or have permission to use it under our{" "}
+              <a href="/terms-of-service#user-content" target="_top" className="font-semibold underline">Terms</a>.
+            </p>
           </div>
         </div>
       ) : null}
-      {isSiteOwner && ownerActive && !ownerNoticeDismissed ? (
+      {isSiteOwner && ownerActive && !isRejectedSite && !ownerNoticeDismissed ? (
         <div className="relative border-b border-emerald-200 bg-emerald-50 px-4 py-2.5 pr-12 text-emerald-950">
           <button
             type="button"
@@ -1271,7 +1335,7 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
                 fieldTextColor={generatedTheme.text}
                 fieldPlaceholderColor={generatedTheme.muted}
                 fieldBorderColor={generatedTheme.border}
-                previewOnly={privateOwnerPreview}
+                previewOnly={privateOwnerPreview || isRejectedSite}
               />
             ) : (
               <p className="mt-4 text-sm text-gray-500">
@@ -1451,6 +1515,54 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
           </div>
         </div>
       ) : null}
+      <Modal
+        open={rejectionModalOpen}
+        onClose={() => setRejectionModalOpen(false)}
+        title="Website not approved — rejection reason"
+      >
+        <div className="space-y-4 text-sm text-gray-800">
+          <div className="rounded-lg border border-red-200 bg-red-50 p-3.5 text-red-950">
+            <p className="text-xs font-semibold uppercase tracking-wide text-red-700">
+              Reviewer note
+            </p>
+            <p className="mt-1.5 whitespace-pre-wrap leading-6">
+              {moderationComment ||
+                "No specific note was provided by the reviewer. Please review your content, images, and contact details to make sure they follow our guidelines."}
+            </p>
+          </div>
+          <p className="leading-6 text-gray-700">
+            This website is currently blocked from public visitors. Please edit
+            your website to fix the issues above, save your changes, and
+            resubmit it for approval.
+          </p>
+          <div className="flex flex-wrap justify-end gap-2 pt-1">
+            <button
+              type="button"
+              onClick={() => setRejectionModalOpen(false)}
+              className="rounded-lg border border-gray-300 bg-white px-4 py-2 font-medium text-gray-700 hover:bg-gray-50"
+            >
+              Close
+            </button>
+            <a
+              href={`/sites/${encodeURIComponent(site.id)}/edit`}
+              target="_top"
+              className="inline-flex items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2 font-semibold text-red-700 hover:bg-red-50"
+            >
+              Edit &amp; fix website
+            </a>
+            {ownerActive ? (
+              <button
+                type="button"
+                onClick={requestDirectoryListing}
+                disabled={directorySubmitting}
+                className="rounded-lg bg-[#BF283B] px-4 py-2 font-semibold text-white hover:bg-[#a32131] disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {directorySubmitting ? "Resubmitting…" : "Resubmit for approval"}
+              </button>
+            ) : null}
+          </div>
+        </div>
+      </Modal>
     </div>
   );
 }

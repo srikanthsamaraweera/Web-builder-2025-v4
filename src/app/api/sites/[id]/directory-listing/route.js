@@ -49,7 +49,7 @@ export async function POST(request, { params }) {
           .maybeSingle(),
         supabaseAdmin
           .from("sites")
-          .select("id, owner, status")
+          .select("id, owner, status, content_json")
           .eq("id", rawId)
           .maybeSingle(),
       ]);
@@ -69,9 +69,14 @@ export async function POST(request, { params }) {
       return Response.json({ status: site.status });
     }
 
+    const nextContentJson =
+      site.content_json && typeof site.content_json === "object"
+        ? { ...site.content_json, moderation_comment: null }
+        : site.content_json;
+
     const { error: updateError } = await supabaseAdmin
       .from("sites")
-      .update({ status: "SUBMITTED" })
+      .update({ status: "SUBMITTED", content_json: nextContentJson })
       .eq("id", site.id)
       .eq("owner", user.id);
 

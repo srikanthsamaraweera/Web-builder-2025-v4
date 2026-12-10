@@ -16,14 +16,32 @@ export async function generateMetadata({ params }) {
   try {
     const { data: site } = await supabaseAdmin
       .from("sites")
-      .select("title, description, status")
+      .select("title, description, status, owner")
       .eq("slug", slug)
       .maybeSingle();
-    const approved = site?.status === "APPROVED";
+    const { data: owner } = site?.owner
+      ? await supabaseAdmin
+          .from("profiles")
+          .select("subscription_status, paid_until, role")
+          .eq("id", site.owner)
+          .maybeSingle()
+      : { data: null };
+    const active =
+      String(owner?.role || "").trim().toUpperCase() === "ADMIN" ||
+      (["active", "trialing", "past_due"].includes(
+        String(owner?.subscription_status || "").toLowerCase(),
+      ) &&
+      owner?.paid_until &&
+      new Date(owner.paid_until).getTime() > Date.now());
+    const publiclyVisible = Boolean(active) && site?.status !== "REJECTED";
+    const approved = site?.status === "APPROVED" && Boolean(active);
 
     return {
-      title: site?.title || "Business page",
-      description: site?.description || "Local business page",
+      title: publiclyVisible && site?.title ? site.title : "Business page",
+      description:
+        publiclyVisible && site?.description
+          ? site.description
+          : "Local business page",
       robots: {
         index: approved,
         follow: approved,
