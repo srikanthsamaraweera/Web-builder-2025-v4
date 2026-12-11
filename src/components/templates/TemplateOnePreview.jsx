@@ -296,19 +296,19 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
     const longitude = Number(contact.mapLocation?.lng);
     const mapLocation =
       Number.isFinite(latitude) &&
-      Number.isFinite(longitude) &&
-      latitude >= -90 &&
-      latitude <= 90 &&
-      longitude >= -180 &&
-      longitude <= 180
+        Number.isFinite(longitude) &&
+        latitude >= -90 &&
+        latitude <= 90 &&
+        longitude >= -180 &&
+        longitude <= 180
         ? { lat: latitude, lng: longitude }
         : null;
     const city =
       typeof site?.nearest_city === "string"
         ? site.nearest_city.trim()
         : typeof contact.city === "string"
-        ? contact.city.trim()
-        : "";
+          ? contact.city.trim()
+          : "";
     return { email, phone, whatsapp, address, city, mapLocation };
   }, [
     site?.content_json?.contact?.email,
@@ -438,6 +438,7 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
   }, [rawPaidUntil]);
 
   const isOwnerExpired = useMemo(() => {
+    if (ownerActive === true) return false;
     if (ownerActive === false) return true;
     if (!ownerProfile) return false;
     if (paidUntilDate) {
@@ -620,7 +621,7 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
   const siteDescription = site?.description || "";
   const mainDescriptionTitle =
     typeof site?.content_json?.mainDescriptionTitle === "string" &&
-    site.content_json.mainDescriptionTitle.trim()
+      site.content_json.mainDescriptionTitle.trim()
       ? site.content_json.mainDescriptionTitle.trim()
       : siteTitle;
   const lightboxImage = lightboxIndex !== null ? galleryImages[lightboxIndex] ?? null : null;
@@ -680,8 +681,8 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
   };
   const hasMainDescription = Boolean(
     siteDescription.trim() ||
-      (typeof site?.content_json?.mainDescriptionTitle === "string" &&
-        site.content_json.mainDescriptionTitle.trim()),
+    (typeof site?.content_json?.mainDescriptionTitle === "string" &&
+      site.content_json.mainDescriptionTitle.trim()),
   );
   const hasAboutContent = aboutParagraphs.length > 0;
   const hasOpeningHours = site?.content_json?.openingHoursConfigured === true;
@@ -731,25 +732,25 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
   const footerStyle =
     overallStyle === "modern"
       ? {
-          backgroundColor: generatedTheme.primary,
-          color: generatedTheme.primaryText,
-          borderColor: generatedTheme.primary,
-        }
+        backgroundColor: generatedTheme.primary,
+        color: generatedTheme.primaryText,
+        borderColor: generatedTheme.primary,
+      }
       : overallStyle === "bold"
         ? { backgroundColor: "#0f172a", color: "#ffffff", borderColor: primaryColor }
         : overallStyle === "showcase"
           ? { backgroundColor: "#050505", color: "#ffffff", borderColor: "#262626" }
           : overallStyle === "friendly"
             ? {
-                backgroundColor: generatedTheme.soft,
-                color: generatedTheme.text,
-                borderColor: generatedTheme.border,
-              }
+              backgroundColor: generatedTheme.soft,
+              color: generatedTheme.text,
+              borderColor: generatedTheme.border,
+            }
             : {
-                backgroundColor: generatedTheme.page,
-                color: generatedTheme.text,
-                borderColor: generatedTheme.border,
-              };
+              backgroundColor: generatedTheme.page,
+              color: generatedTheme.text,
+              borderColor: generatedTheme.border,
+            };
 
   const privateOwnerPreview = isOwnerExpired && Boolean(ownerProfile);
   const isRejectedSite = site?.status === "REJECTED";
@@ -826,13 +827,13 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
       setSite((current) =>
         current
           ? {
-              ...current,
-              status: payload?.status || "SUBMITTED",
-              content_json:
-                current.content_json && typeof current.content_json === "object"
-                  ? { ...current.content_json, moderation_comment: null }
-                  : current.content_json,
-            }
+            ...current,
+            status: payload?.status || "SUBMITTED",
+            content_json:
+              current.content_json && typeof current.content_json === "object"
+                ? { ...current.content_json, moderation_comment: null }
+                : current.content_json,
+          }
           : current,
       );
       setRejectionModalOpen(false);
@@ -968,7 +969,11 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
           </button>
           <div className="mx-auto grid max-w-6xl gap-x-5 gap-y-2 lg:grid-cols-[minmax(0,1fr)_auto] lg:items-center">
             <div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
-              <p className="text-sm font-semibold">Your website is live and ready to share.</p>
+              <p className="text-sm font-semibold">
+                {site.status === "DRAFT"
+                    ? 'Draft — anyone with this direct link can view your website. Once your draft is complete, click "Apply for directory listing" to submit it for approval.'
+                    : "Your website is live and ready to share."}
+              </p>
               <div className="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 text-sm text-emerald-900">
                 <a
                   href={"/" + site.slug + "-site"}
@@ -1074,355 +1079,353 @@ export default function TemplateOnePreview({ identifier = "", identifierType = "
         {mobileMenuOpen ? <nav className="border-t border-white/20 px-4 py-3 md:hidden"><div className="mx-auto grid max-w-6xl gap-1">{navItems.map(([label, href]) => <a key={href} href={href} onClick={() => setMobileMenuOpen(false)} className="rounded px-3 py-2 text-sm font-medium hover:bg-white/10">{label}</a>)}</div></nav> : null}
       </header>
       <div className="flex flex-col">
-      {sectionEnabled("hero") && heroImages.length > 0 ? (
-        <section
-          className={heroSectionClass}
-          style={{ order: sectionOrder("hero") }}
-          onMouseEnter={() => setHeroPaused(true)}
-          onMouseLeave={() => setHeroPaused(false)}
-          onFocusCapture={() => setHeroPaused(true)}
-          onBlurCapture={(event) => {
-            if (!event.currentTarget.contains(event.relatedTarget)) setHeroPaused(false);
-          }}
-          aria-roledescription="carousel"
-        >
-          <div className={heroHeightClass}>
-            {heroImages.map((src, idx) => (
-              <Image
-                key={src}
-                src={src}
-                alt={`Hero image ${idx + 1}`}
-                fill
-                priority={idx === 0}
-                className={`absolute inset-0 h-full w-full transition-all ${overallStyle === "elegant" ? "duration-1000" : "duration-700"} ${heroImageClass} ${
-                  idx === currentSlide ? "opacity-100" : "opacity-0"
-                }`}
-                sizes="100vw"
-              />
-            ))}
+        {sectionEnabled("hero") && heroImages.length > 0 ? (
+          <section
+            className={heroSectionClass}
+            style={{ order: sectionOrder("hero") }}
+            onMouseEnter={() => setHeroPaused(true)}
+            onMouseLeave={() => setHeroPaused(false)}
+            onFocusCapture={() => setHeroPaused(true)}
+            onBlurCapture={(event) => {
+              if (!event.currentTarget.contains(event.relatedTarget)) setHeroPaused(false);
+            }}
+            aria-roledescription="carousel"
+          >
+            <div className={heroHeightClass}>
+              {heroImages.map((src, idx) => (
+                <Image
+                  key={src}
+                  src={src}
+                  alt={`Hero image ${idx + 1}`}
+                  fill
+                  priority={idx === 0}
+                  className={`absolute inset-0 h-full w-full transition-all ${overallStyle === "elegant" ? "duration-1000" : "duration-700"} ${heroImageClass} ${idx === currentSlide ? "opacity-100" : "opacity-0"
+                    }`}
+                  sizes="100vw"
+                />
+              ))}
 
-            {heroImages.length > 1 && !mobileHero ? (
-              <>
-                <button
-                  type="button"
-                  onClick={goPrev}
-                  className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 shadow hover:bg-white"
-                  aria-label="Previous slide"
+              {heroImages.length > 1 && !mobileHero ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={goPrev}
+                    className="absolute left-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 shadow hover:bg-white"
+                    aria-label="Previous slide"
+                  >
+                    <span aria-hidden="true">&lt;</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={goNext}
+                    className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 shadow hover:bg-white"
+                    aria-label="Next slide"
+                  >
+                    <span aria-hidden="true">&gt;</span>
+                  </button>
+                  <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2">
+                    {heroImages.map((_, idx) => (
+                      <button
+                        key={idx}
+                        type="button"
+                        onClick={() => goToSlide(idx)}
+                        className={`h-2.5 w-2.5 rounded-full border border-white transition-colors ${idx === currentSlide ? "bg-white" : "bg-white/40"
+                          }`}
+                        aria-label={`Go to slide ${idx + 1}`}
+                      />
+                    ))}
+                  </div>
+                </>
+              ) : null}
+              {overallStyle === "bold" ? <div className="pointer-events-none absolute inset-y-0 left-0 w-3" style={{ backgroundColor: primaryColor }} /> : null}
+              {overallStyle === "showcase" ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" /> : null}
+              {heroHeadline || heroTagline || heroActionConfig ? (
+                <div className={`absolute inset-0 z-[5] flex px-8 py-12 text-white ${overallStyle === "friendly" || overallStyle === "showcase" ? "items-center justify-center text-center" : overallStyle === "elegant" ? "items-end justify-start" : "items-center justify-start"}`}>
+                  <div className={`max-w-2xl ${overallStyle === "friendly" ? "rounded-3xl bg-black/55 p-7 backdrop-blur-sm" : "rounded-xl bg-gradient-to-r from-black/75 to-black/20 p-7"}`}>
+                    {heroHeadline ? <h1 className="text-3xl font-bold leading-tight sm:text-5xl">{heroHeadline}</h1> : null}
+                    {heroTagline ? <p className="mt-3 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">{heroTagline}</p> : null}
+                    {heroActionConfig ? <a href={heroActionConfig.href} className="mt-6 inline-flex rounded-lg px-5 py-3 text-sm font-semibold shadow-lg" style={{ backgroundColor: primaryColor, color: generatedTheme.primaryText }}>{heroActionConfig.label}</a> : null}
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </section>
+        ) : null}
+
+        {sectionEnabled("services") && catalog.length > 0 ? (
+          <section
+            id="services"
+            className="border-b border-red-100 bg-red-50/40"
+            style={{ order: sectionOrder("services"), backgroundColor: generatedTheme.soft, borderColor: generatedTheme.border }}
+          >
+            <div className="mx-auto max-w-5xl px-4 py-8">
+              <h2 className="text-2xl font-semibold" style={{ color: primaryColor }}>Products and Services</h2>
+              <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {catalog.map((item, index) => (
+                  <article key={`${item.name || "item"}-${index}`} className="rounded-xl border p-5 shadow-sm" style={sectionStyle}>
+                    <h3 className="font-semibold">{item.name || "Product or service"}</h3>
+                    {item.description ? <p className="mt-2 text-sm" style={{ color: generatedTheme.muted }}>{item.description}</p> : null}
+                    {item.price ? <p className="mt-3 font-semibold" style={{ color: generatedTheme.accent }}>{item.price}</p> : null}
+                  </article>
+                ))}
+              </div>
+            </div>
+          </section>
+        ) : null}
+
+        <main className="contents">
+          {sectionEnabled("about") && (hasMainDescription || hasAboutContent) ? (
+            <div
+              id="about"
+              className="mx-auto w-full max-w-5xl px-4 py-12"
+              style={{ order: sectionOrder("about") }}
+            >
+              {hasMainDescription ? <div className="site-content-section flex flex-col gap-6 rounded-3xl border p-10 shadow-sm" style={sectionStyle}>
+                <div>
+
+                  <h1 className="mt-4 text-4xl font-bold text-gray-900">
+                    <span style={{ color: mainDescriptionTitleColor }}>
+                      {mainDescriptionTitle}
+                    </span>
+                  </h1>
+                  {siteDescription ? (
+                    <p
+                      className="mt-4 text-lg leading-relaxed"
+                      style={{ color: mainDescriptionTextColor }}
+                    >
+                      {siteDescription}
+                    </p>
+                  ) : (
+                    <p className="mt-4 text-lg leading-relaxed text-gray-500">
+                      {/* Discover what makes this site special. The creator will add more details soon. */}
+                    </p>
+                  )}
+                </div>
+              </div> : null}
+
+              {hasAboutContent ? <section className={`site-content-section ${hasMainDescription ? "mt-12" : ""} rounded-2xl border p-8 shadow-sm`} style={sectionStyle}>
+                <h2
+                  className="text-2xl font-semibold"
+                  style={{ color: aboutTitleColor }}
                 >
-                  <span aria-hidden="true">&lt;</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={goNext}
-                  className="absolute right-3 top-1/2 z-10 -translate-y-1/2 rounded-full bg-white/80 p-2 text-gray-800 shadow hover:bg-white"
-                  aria-label="Next slide"
+                  About {siteTitle}
+                </h2>
+                <div
+                  className="mt-4 space-y-4 text-base leading-relaxed"
+                  style={{ color: aboutTextColor }}
                 >
-                  <span aria-hidden="true">&gt;</span>
-                </button>
-                <div className="absolute inset-x-0 bottom-4 flex justify-center gap-2">
-                  {heroImages.map((_, idx) => (
+                  {aboutParagraphs.map((paragraph, idx) => <p key={idx}>{paragraph}</p>)}
+                </div>
+              </section> : null}
+            </div>
+          ) : null}
+
+          {sectionEnabled("openingHours") && hasOpeningHours ? (
+            <section className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border p-8 shadow-sm" style={{ ...sectionStyle, order: sectionOrder("openingHours") }}>
+              <h2 className="text-2xl font-semibold" style={{ color: primaryColor }}>Opening Hours</h2>
+              <p className="mt-3 inline-flex rounded-full px-3 py-1 text-sm font-semibold" style={{ backgroundColor: openingStatus.open ? "#dcfce7" : generatedTheme.soft, color: openingStatus.open ? "#166534" : generatedTheme.text }}>{openingStatus.label}</p>
+              <dl className="mt-6 divide-y divide-gray-100">
+                {BUSINESS_DAYS.map((label) => {
+                  const row = openingHours[label.toLowerCase()];
+                  return <div key={label} className="flex justify-between gap-4 py-2 text-sm"><dt className="font-medium">{label}</dt><dd style={{ color: generatedTheme.muted }}>{row.closed ? "Closed" : `${row.open} – ${row.close}`}</dd></div>;
+                })}
+              </dl>
+            </section>
+          ) : null}
+
+          {sectionEnabled("gallery") && hasGalleryImages ? (
+            <section
+              id="gallery"
+              className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border border-red-100 bg-white p-8 shadow-sm"
+              style={{ ...sectionStyle, order: sectionOrder("gallery") }}
+            >
+              <h2
+                className="text-2xl font-semibold"
+                style={{ color: galleryTitleColor }}
+              >
+                Gallery
+              </h2>
+              {hasGalleryImages ? (
+                <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+                  {galleryImages.map((src, idx) => (
                     <button
-                      key={idx}
+                      key={`${src}-${idx}`}
                       type="button"
-                      onClick={() => goToSlide(idx)}
-                      className={`h-2.5 w-2.5 rounded-full border border-white transition-colors ${
-                        idx === currentSlide ? "bg-white" : "bg-white/40"
-                      }`}
-                      aria-label={`Go to slide ${idx + 1}`}
-                    />
+                      onClick={() => openLightbox(idx)}
+                      className="group relative overflow-hidden rounded-2xl border border-red-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
+                      aria-label={`Open gallery image ${idx + 1}`}
+                    >
+                      <div className="relative aspect-square w-full">
+                        <Image
+                          src={src}
+                          alt={`${siteTitle} gallery image ${idx + 1}`}
+                          fill
+                          sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
+                          className="object-cover transition-transform duration-300 group-hover:scale-105"
+                        />
+                      </div>
+                    </button>
                   ))}
                 </div>
-              </>
-            ) : null}
-            {overallStyle === "bold" ? <div className="pointer-events-none absolute inset-y-0 left-0 w-3" style={{ backgroundColor: primaryColor }} /> : null}
-            {overallStyle === "showcase" ? <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-black/50 via-transparent to-black/10" /> : null}
-            {heroHeadline || heroTagline || heroActionConfig ? (
-              <div className={`absolute inset-0 z-[5] flex px-8 py-12 text-white ${overallStyle === "friendly" || overallStyle === "showcase" ? "items-center justify-center text-center" : overallStyle === "elegant" ? "items-end justify-start" : "items-center justify-start"}`}>
-                <div className={`max-w-2xl ${overallStyle === "friendly" ? "rounded-3xl bg-black/55 p-7 backdrop-blur-sm" : "rounded-xl bg-gradient-to-r from-black/75 to-black/20 p-7"}`}>
-                  {heroHeadline ? <h1 className="text-3xl font-bold leading-tight sm:text-5xl">{heroHeadline}</h1> : null}
-                  {heroTagline ? <p className="mt-3 max-w-xl text-base leading-relaxed text-white/90 sm:text-lg">{heroTagline}</p> : null}
-                  {heroActionConfig ? <a href={heroActionConfig.href} className="mt-6 inline-flex rounded-lg px-5 py-3 text-sm font-semibold shadow-lg" style={{ backgroundColor: primaryColor, color: generatedTheme.primaryText }}>{heroActionConfig.label}</a> : null}
-                </div>
-              </div>
-            ) : null}
-          </div>
-        </section>
-      ) : null}
+              ) : (
+                <p className="mt-4 text-base text-gray-500">Gallery images will be added soon.</p>
+              )}
+            </section>
+          ) : null}
 
-      {sectionEnabled("services") && catalog.length > 0 ? (
-        <section
-          id="services"
-          className="border-b border-red-100 bg-red-50/40"
-          style={{ order: sectionOrder("services"), backgroundColor: generatedTheme.soft, borderColor: generatedTheme.border }}
-        >
-          <div className="mx-auto max-w-5xl px-4 py-8">
-            <h2 className="text-2xl font-semibold" style={{ color: primaryColor }}>Products and Services</h2>
-            <div className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-              {catalog.map((item, index) => (
-                <article key={`${item.name || "item"}-${index}`} className="rounded-xl border p-5 shadow-sm" style={sectionStyle}>
-                  <h3 className="font-semibold">{item.name || "Product or service"}</h3>
-                  {item.description ? <p className="mt-2 text-sm" style={{ color: generatedTheme.muted }}>{item.description}</p> : null}
-                  {item.price ? <p className="mt-3 font-semibold" style={{ color: generatedTheme.accent }}>{item.price}</p> : null}
-                </article>
-              ))}
-            </div>
-          </div>
-        </section>
-      ) : null}
 
-      <main className="contents">
-        {sectionEnabled("about") && (hasMainDescription || hasAboutContent) ? (
-        <div
-          id="about"
-          className="mx-auto w-full max-w-5xl px-4 py-12"
-          style={{ order: sectionOrder("about") }}
-        >
-        {hasMainDescription ? <div className="site-content-section flex flex-col gap-6 rounded-3xl border p-10 shadow-sm" style={sectionStyle}>
-          <div>
-            
-            <h1 className="mt-4 text-4xl font-bold text-gray-900">
-              <span style={{ color: mainDescriptionTitleColor }}>
-                {mainDescriptionTitle}
-              </span>
-            </h1>
-            {siteDescription ? (
-              <p
-                className="mt-4 text-lg leading-relaxed"
-                style={{ color: mainDescriptionTextColor }}
+          {sectionEnabled("location") && hasLocationInfo ? (
+            <section
+              id="location"
+              className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border border-red-100 bg-white p-8 shadow-sm"
+              style={{ ...sectionStyle, order: sectionOrder("location") }}
+            >
+              <h2
+                className="text-2xl font-semibold"
+                style={{ color: contactTitleColor }}
               >
-                {siteDescription}
-              </p>
-            ) : (
-              <p className="mt-4 text-lg leading-relaxed text-gray-500">
-                {/* Discover what makes this site special. The creator will add more details soon. */}
-              </p>
-            )}
-          </div>
-        </div> : null}
-
-        {hasAboutContent ? <section className={`site-content-section ${hasMainDescription ? "mt-12" : ""} rounded-2xl border p-8 shadow-sm`} style={sectionStyle}>
-          <h2
-            className="text-2xl font-semibold"
-            style={{ color: aboutTitleColor }}
-          >
-            About {siteTitle}
-          </h2>
-          <div
-            className="mt-4 space-y-4 text-base leading-relaxed"
-            style={{ color: aboutTextColor }}
-          >
-            {aboutParagraphs.map((paragraph, idx) => <p key={idx}>{paragraph}</p>)}
-          </div>
-        </section> : null}
-        </div>
-        ) : null}
-
-        {sectionEnabled("openingHours") && hasOpeningHours ? (
-          <section className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border p-8 shadow-sm" style={{ ...sectionStyle, order: sectionOrder("openingHours") }}>
-            <h2 className="text-2xl font-semibold" style={{ color: primaryColor }}>Opening Hours</h2>
-            <p className="mt-3 inline-flex rounded-full px-3 py-1 text-sm font-semibold" style={{ backgroundColor: openingStatus.open ? "#dcfce7" : generatedTheme.soft, color: openingStatus.open ? "#166534" : generatedTheme.text }}>{openingStatus.label}</p>
-            <dl className="mt-6 divide-y divide-gray-100">
-              {BUSINESS_DAYS.map((label) => {
-                const row = openingHours[label.toLowerCase()];
-                return <div key={label} className="flex justify-between gap-4 py-2 text-sm"><dt className="font-medium">{label}</dt><dd style={{ color: generatedTheme.muted }}>{row.closed ? "Closed" : `${row.open} – ${row.close}`}</dd></div>;
-              })}
-            </dl>
-          </section>
-        ) : null}
-
-        {sectionEnabled("gallery") && hasGalleryImages ? (
-        <section
-          id="gallery"
-          className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border border-red-100 bg-white p-8 shadow-sm"
-          style={{ ...sectionStyle, order: sectionOrder("gallery") }}
-        >
-          <h2
-            className="text-2xl font-semibold"
-            style={{ color: galleryTitleColor }}
-          >
-            Gallery
-          </h2>
-          {hasGalleryImages ? (
-            <div className="mt-6 grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-              {galleryImages.map((src, idx) => (
-                <button
-                  key={`${src}-${idx}`}
-                  type="button"
-                  onClick={() => openLightbox(idx)}
-                  className="group relative overflow-hidden rounded-2xl border border-red-100 bg-white shadow-sm transition hover:-translate-y-1 hover:shadow-lg focus:outline-none focus-visible:ring-4 focus-visible:ring-red-200"
-                  aria-label={`Open gallery image ${idx + 1}`}
-                >
-                  <div className="relative aspect-square w-full">
-                    <Image
-                      src={src}
-                      alt={`${siteTitle} gallery image ${idx + 1}`}
-                      fill
-                      sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 400px"
-                      className="object-cover transition-transform duration-300 group-hover:scale-105"
-                    />
+                Location
+              </h2>
+              {hasLocationInfo ? (
+                <div className={`mt-6 grid gap-6 ${hasMapLocation ? "md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : ""}`}>
+                  <div className="flex flex-col justify-center" style={{ color: contactTextColor }}>
+                    {contactInfo.address ? <p>{contactInfo.address}</p> : null}
+                    {contactInfo.city ? (
+                      <p className="mt-1 text-sm text-gray-500">{contactInfo.city}</p>
+                    ) : null}
+                    {hasMapLocation ? (
+                      <a
+                        href={googleMapsUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="mt-5 inline-flex w-fit rounded-lg px-4 py-2 text-sm font-medium"
+                        style={{ backgroundColor: primaryColor, color: generatedTheme.primaryText }}
+                      >
+                        View on Google Maps
+                      </a>
+                    ) : null}
                   </div>
-                </button>
-              ))}
-            </div>
-          ) : (
-            <p className="mt-4 text-base text-gray-500">Gallery images will be added soon.</p>
-          )}
-        </section>
-        ) : null}
-
-
-        {sectionEnabled("location") && hasLocationInfo ? (
-        <section
-          id="location"
-          className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border border-red-100 bg-white p-8 shadow-sm"
-          style={{ ...sectionStyle, order: sectionOrder("location") }}
-        >
-          <h2
-            className="text-2xl font-semibold"
-            style={{ color: contactTitleColor }}
-          >
-            Location
-          </h2>
-          {hasLocationInfo ? (
-            <div className={`mt-6 grid gap-6 ${hasMapLocation ? "md:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]" : ""}`}>
-              <div className="flex flex-col justify-center" style={{ color: contactTextColor }}>
-                {contactInfo.address ? <p>{contactInfo.address}</p> : null}
-                {contactInfo.city ? (
-                  <p className="mt-1 text-sm text-gray-500">{contactInfo.city}</p>
-                ) : null}
-                {hasMapLocation ? (
-                  <a
-                    href={googleMapsUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="mt-5 inline-flex w-fit rounded-lg px-4 py-2 text-sm font-medium"
-                    style={{ backgroundColor: primaryColor, color: generatedTheme.primaryText }}
-                  >
-                    View on Google Maps
-                  </a>
-                ) : null}
-              </div>
-              {hasMapLocation ? (
-                <div className="min-h-64 overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
-                  <iframe
-                    title="Selected business map location"
-                    src={googleMapsEmbedUrl}
-                    className="h-64 w-full border-0"
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                    allowFullScreen
-                  />
+                  {hasMapLocation ? (
+                    <div className="min-h-64 overflow-hidden rounded-xl border border-gray-200 bg-gray-100">
+                      <iframe
+                        title="Selected business map location"
+                        src={googleMapsEmbedUrl}
+                        className="h-64 w-full border-0"
+                        loading="lazy"
+                        referrerPolicy="no-referrer-when-downgrade"
+                        allowFullScreen
+                      />
+                    </div>
+                  ) : null}
                 </div>
-              ) : null}
-            </div>
-          ) : (
-            <p className="mt-4 text-base text-gray-500">
-              Location details will be added soon.
-            </p>
-          )}
-        </section>
-        ) : null}
+              ) : (
+                <p className="mt-4 text-base text-gray-500">
+                  Location details will be added soon.
+                </p>
+              )}
+            </section>
+          ) : null}
 
-        {sectionEnabled("inquiry") && Boolean(contactInfo.email) ? (
-          <section id="inquiry" className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border p-8 shadow-sm" style={{ ...sectionStyle, order: sectionOrder("inquiry") }}>
-            <h2 className="text-2xl font-semibold" style={{ color: primaryColor }}>Send an Inquiry</h2>
-            {contactInfo.email ? (
-              <SiteInquiryForm
-                siteId={site.id}
-                primaryColor={primaryColor}
-                primaryTextColor={generatedTheme.primaryText}
-                fieldBackground={generatedTheme.page}
-                fieldTextColor={generatedTheme.text}
-                fieldPlaceholderColor={generatedTheme.muted}
-                fieldBorderColor={generatedTheme.border}
-                previewOnly={privateOwnerPreview || isRejectedSite}
-              />
-            ) : (
-              <p className="mt-4 text-sm text-gray-500">
-                Online inquiries are unavailable until a contact email is added.
-              </p>
-            )}
-          </section>
-        ) : null}
+          {sectionEnabled("inquiry") && Boolean(contactInfo.email) ? (
+            <section id="inquiry" className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border p-8 shadow-sm" style={{ ...sectionStyle, order: sectionOrder("inquiry") }}>
+              <h2 className="text-2xl font-semibold" style={{ color: primaryColor }}>Send an Inquiry</h2>
+              {contactInfo.email ? (
+                <SiteInquiryForm
+                  siteId={site.id}
+                  primaryColor={primaryColor}
+                  primaryTextColor={generatedTheme.primaryText}
+                  fieldBackground={generatedTheme.page}
+                  fieldTextColor={generatedTheme.text}
+                  fieldPlaceholderColor={generatedTheme.muted}
+                  fieldBorderColor={generatedTheme.border}
+                  previewOnly={privateOwnerPreview || isRejectedSite}
+                />
+              ) : (
+                <p className="mt-4 text-sm text-gray-500">
+                  Online inquiries are unavailable until a contact email is added.
+                </p>
+              )}
+            </section>
+          ) : null}
 
-        {sectionEnabled("contact") && hasContactSection ? (
-        <section
-          id="contact"
-          className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border border-red-100 bg-white p-8 shadow-sm"
-          style={{ ...sectionStyle, order: sectionOrder("contact") }}
-        >
-          <h2
-            className="text-2xl font-semibold"
-            style={{ color: contactTitleColor }}
-          >
-            Get in touch
-          </h2>
-          <div className="mt-6 flex flex-wrap gap-3">
-            {contactInfo.phone ? <a href={`tel:${contactInfo.phone.replace(/[^+\d]/g, "")}`} className="rounded-lg px-5 py-3 text-sm font-semibold" style={{ backgroundColor: primaryColor, color: generatedTheme.primaryText }}>Call</a> : null}
-            {contactInfo.whatsapp ? <a target="_blank" rel="noopener noreferrer" href={`https://wa.me/${contactInfo.whatsapp.replace(/\D/g, "")}`} className="rounded-lg px-5 py-3 text-sm font-semibold" style={{ backgroundColor: "#16a34a", color: "#ffffff" }}>WhatsApp</a> : null}
-            {hasLocationInfo ? <a href="#location" className="rounded-lg border px-5 py-3 text-sm font-semibold" style={{ borderColor: generatedTheme.accent, color: generatedTheme.accent }}>Directions</a> : null}
-            {contactInfo.email ? <a href="#inquiry" className="rounded-lg border px-5 py-3 text-sm font-semibold" style={{ borderColor: generatedTheme.accent, color: generatedTheme.accent }}>Send inquiry</a> : null}
-          </div>
-          {hasContactInfo ? (
-            <dl className="mt-8 grid gap-8 border-t pt-6 sm:grid-cols-2" style={{ borderColor: generatedTheme.border }}>
-              <div>
-                <dt className="text-sm font-semibold uppercase tracking-wide text-gray-500">Email</dt>
-                <dd className="mt-2 text-base" style={{ color: contactTextColor }}>
-                  {contactInfo.email ? (
-                    <a
-                      href={`mailto:${contactInfo.email}`}
-                      className="hover:underline"
-                      style={{ color: contactTextColor }}
-                    >
-                      {contactInfo.email}
-                    </a>
-                  ) : (
-                    <span className="text-gray-400">Not provided</span>
-                  )}
-                </dd>
+          {sectionEnabled("contact") && hasContactSection ? (
+            <section
+              id="contact"
+              className="site-content-section mx-auto my-12 w-[calc(100%-2rem)] max-w-5xl rounded-2xl border border-red-100 bg-white p-8 shadow-sm"
+              style={{ ...sectionStyle, order: sectionOrder("contact") }}
+            >
+              <h2
+                className="text-2xl font-semibold"
+                style={{ color: contactTitleColor }}
+              >
+                Get in touch
+              </h2>
+              <div className="mt-6 flex flex-wrap gap-3">
+                {contactInfo.phone ? <a href={`tel:${contactInfo.phone.replace(/[^+\d]/g, "")}`} className="rounded-lg px-5 py-3 text-sm font-semibold" style={{ backgroundColor: primaryColor, color: generatedTheme.primaryText }}>Call</a> : null}
+                {contactInfo.whatsapp ? <a target="_blank" rel="noopener noreferrer" href={`https://wa.me/${contactInfo.whatsapp.replace(/\D/g, "")}`} className="rounded-lg px-5 py-3 text-sm font-semibold" style={{ backgroundColor: "#16a34a", color: "#ffffff" }}>WhatsApp</a> : null}
+                {hasLocationInfo ? <a href="#location" className="rounded-lg border px-5 py-3 text-sm font-semibold" style={{ borderColor: generatedTheme.accent, color: generatedTheme.accent }}>Directions</a> : null}
+                {contactInfo.email ? <a href="#inquiry" className="rounded-lg border px-5 py-3 text-sm font-semibold" style={{ borderColor: generatedTheme.accent, color: generatedTheme.accent }}>Send inquiry</a> : null}
               </div>
-              <div>
-                <dt className="text-sm font-semibold uppercase tracking-wide text-gray-500">Phone</dt>
-                <dd className="mt-2 text-base" style={{ color: contactTextColor }}>
-                  {contactInfo.phone ? (
-                    <a
-                      href={`tel:${contactInfo.phone.replace(/[^+\d]/g, "")}`}
-                      className="hover:underline"
-                      style={{ color: contactTextColor }}
-                    >
-                      {contactInfo.phone}
-                    </a>
-                  ) : (
-                    <span className="text-gray-400">Not provided</span>
-                  )}
-                </dd>
+              {hasContactInfo ? (
+                <dl className="mt-8 grid gap-8 border-t pt-6 sm:grid-cols-2" style={{ borderColor: generatedTheme.border }}>
+                  <div>
+                    <dt className="text-sm font-semibold uppercase tracking-wide text-gray-500">Email</dt>
+                    <dd className="mt-2 text-base" style={{ color: contactTextColor }}>
+                      {contactInfo.email ? (
+                        <a
+                          href={`mailto:${contactInfo.email}`}
+                          className="hover:underline"
+                          style={{ color: contactTextColor }}
+                        >
+                          {contactInfo.email}
+                        </a>
+                      ) : (
+                        <span className="text-gray-400">Not provided</span>
+                      )}
+                    </dd>
+                  </div>
+                  <div>
+                    <dt className="text-sm font-semibold uppercase tracking-wide text-gray-500">Phone</dt>
+                    <dd className="mt-2 text-base" style={{ color: contactTextColor }}>
+                      {contactInfo.phone ? (
+                        <a
+                          href={`tel:${contactInfo.phone.replace(/[^+\d]/g, "")}`}
+                          className="hover:underline"
+                          style={{ color: contactTextColor }}
+                        >
+                          {contactInfo.phone}
+                        </a>
+                      ) : (
+                        <span className="text-gray-400">Not provided</span>
+                      )}
+                    </dd>
+                  </div>
+                  {contactInfo.whatsapp ? (
+                    <div>
+                      <dt className="text-sm font-semibold uppercase tracking-wide text-gray-500">WhatsApp</dt>
+                      <dd className="mt-2 text-base" style={{ color: contactTextColor }}>
+                        <a
+                          href={`https://wa.me/${contactInfo.whatsapp.replace(/\D/g, "")}`}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="hover:underline"
+                          style={{ color: contactTextColor }}
+                        >
+                          {contactInfo.whatsapp}
+                        </a>
+                      </dd>
+                    </div>
+                  ) : null}
+                </dl>
+              ) : (
+                <p className="mt-4 text-base text-gray-500">Contact details will be added soon.</p>
+              )}
+              <div className="mt-6 flex flex-wrap gap-3">
+                {Object.entries({ Facebook: social.facebook, Instagram: social.instagram, TikTok: social.tiktok }).map(([label, url]) => url ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="rounded border px-4 py-2 text-sm font-medium" style={{ borderColor: generatedTheme.accent, color: generatedTheme.accent }}>{label}</a> : null)}
               </div>
-              {contactInfo.whatsapp ? (
-                <div>
-                  <dt className="text-sm font-semibold uppercase tracking-wide text-gray-500">WhatsApp</dt>
-                  <dd className="mt-2 text-base" style={{ color: contactTextColor }}>
-                    <a
-                      href={`https://wa.me/${contactInfo.whatsapp.replace(/\D/g, "")}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="hover:underline"
-                      style={{ color: contactTextColor }}
-                    >
-                      {contactInfo.whatsapp}
-                    </a>
-                  </dd>
-                </div>
-              ) : null}
-            </dl>
-          ) : (
-            <p className="mt-4 text-base text-gray-500">Contact details will be added soon.</p>
-          )}
-          <div className="mt-6 flex flex-wrap gap-3">
-            {Object.entries({ Facebook: social.facebook, Instagram: social.instagram, TikTok: social.tiktok }).map(([label, url]) => url ? <a key={label} href={url} target="_blank" rel="noopener noreferrer" className="rounded border px-4 py-2 text-sm font-medium" style={{ borderColor: generatedTheme.accent, color: generatedTheme.accent }}>{label}</a> : null)}
-          </div>
-        </section>
-        ) : null}
-      </main>
+            </section>
+          ) : null}
+        </main>
       </div>
 
       <footer className={footerClass} style={footerStyle}>
